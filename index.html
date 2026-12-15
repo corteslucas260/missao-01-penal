@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>Missão 01 · Direito Penal</title>
+ <meta name="referrer" content="no-referrer">
+ <meta name="theme-color" content="#0c3028">
+ <meta name="description" content="Caderno de questões de Direito Penal com narração, correção comentada e revisão por assunto.">
+ <link rel="icon" href="./insignia.svg" type="image/svg+xml">
+ <link rel="preload" as="font" type="font/woff" href="./fonts/DMSans_400Regular.woff" crossorigin>
+ <link rel="preload" as="font" type="font/woff" href="./fonts/DMSans_700Bold.woff" crossorigin>
+ <link rel="stylesheet" href="./style.css?v=5">
+ <script type="module" src="./app.mjs?v=5"></script>
+</head>
+<body>
+ <header class="mast"><div class="wrap top">
+  <a class="brand" href="./" aria-label="Missão 01, início"><img src="./insignia.svg" alt="" width="42" height="45"><span>MISSÃO <b>01</b></span></a>
+  <nav aria-label="Menu principal">
+   <button class="tab here" data-act="home" aria-label="Treino" aria-current="page"><i data-i="BookOpen"></i><span>Treino</span></button>
+   <button class="tab" data-act="agenda" aria-label="Revisões" title="Revisões"><i data-i="Clock3"></i><span>Revisões</span><sup id="dueBadge" hidden></sup></button>
+   <button class="tab" data-act="performance" aria-label="Desempenho" title="Desempenho"><i data-i="ChartNoAxesColumn"></i><span>Desempenho</span></button>
+   <button class="tab" data-act="saved" aria-label="Questões salvas" title="Questões salvas"><i data-i="Bookmark"></i><span>Salvas</span><sup id="countSaved" hidden></sup></button>
+   <div class="sep"></div>
+   <button class="profile" data-act="profile" title="Meu perfil e voz" aria-label="Meu perfil e voz" id="profileBtn"></button>
+   <button class="gear" data-act="settings" aria-label="Configurações" title="Configurações"><i data-i="Settings"></i></button>
+  </nav>
+ </div></header>
+ <main class="wrap stage">
+  <article id="quiz" class="card" aria-labelledby="title">
+   <div id="meta"></div>
+   <div id="task"></div>
+   <div id="audio"></div>
+   <div id="answers"></div>
+   <section id="correction" aria-live="polite"></section>
+   <footer id="actions"></footer>
+  </article>
+  <aside><section id="progress" class="card"></section><section class="card" id="map"></section></aside>
+ </main>
+ <div role="status" id="notice" hidden></div>
+ <dialog id="modal" aria-labelledby="modTitle"></dialog>
+ <noscript>Ative o JavaScript do navegador para responder às questões.</noscript>
+</body></html>
