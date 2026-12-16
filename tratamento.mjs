@@ -1,6 +1,6 @@
 import { icon as I } from './icons.mjs?v=2';
 import { firstName, preference, greeting } from './perfil.mjs';
-import { makePreview, voices } from './voice.mjs?v=5';
+import { makePreview } from './voice.mjs?v=6';
 
 export function profileEditor({accountName,preferences,show,close,commit}){
  const $=s=>document.querySelector(s);
@@ -15,7 +15,7 @@ export function profileEditor({accountName,preferences,show,close,commit}){
  function draft(){
    const callAs=$('input[name=callAs]:checked').value;
    const nickname=firstName($('#nick').value);
-   return {callAs,nickname,voice:preferences.voice};
+   return {callAs,nickname};
  }
  function values(){
    preview.stop();
@@ -30,7 +30,7 @@ export function profileEditor({accountName,preferences,show,close,commit}){
    $('#profileSave').disabled=!valid;
    $('#voiceNotice').textContent=(!valid&&$('#nick').value.length>0)?'Use apenas letras, hífen ou apóstrofo no seu nome.':'';
    $('#voiceDesc').textContent=!valid?'Digite seu primeiro nome para ouvir a saudação.':
-   voices().some(v=>v.localService&&/^pt[-_]BR$/i.test(v.lang))?'A voz local do aparelho lê a saudação escolhida.':'Seu nome aparece na tela. A voz do leitor faz uma saudação geral.';
+   'O Cadu lê as duas chamadas. A saudação é gerada neste aparelho. O primeiro uso pode baixar até 48 MB.';
 
  }
  const demo=(key,caption,text,domId='')=>`<button type="button" class="demo" data-demo="${key}" aria-pressed="false">
@@ -48,7 +48,7 @@ export function profileEditor({accountName,preferences,show,close,commit}){
      <div id="nicknameBox"><label for="nick">Primeiro nome</label>
      <div class="editName"><input id="nick" maxlength="40" autocomplete="given-name" placeholder="Ex. Lucas" autocapitalize="words" spellcheck="false">${I('Pencil',17)}</div>
      </div>
-     <h3 class="listenTo">Chamadas do Cabo L Silva</h3>
+     <h3 class="listenTo">Chamadas na voz do Cadu</h3>
      <div class="soundDemos">
       ${demo('acerto','Acerto','Boa!','demoGood')}
       ${demo('erro','Erro','Vamos conferir a resposta juntos.')}

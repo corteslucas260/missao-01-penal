@@ -1,8 +1,9 @@
 Missão 01 · Direito Penal
 
-As vozes sintéticas Cadu e Faber fazem a leitura e as chamadas.
+A voz sintética Cadu faz todas as leituras e chamadas.
+Os arquivos do Faber permanecem no repositório para compatibilidade com versões antigas.
 Modelos Piper em português brasileiro com os coeficientes de ponto flutuante armazenados em precisão reduzida.
-As fichas de cada modelo estão em leitor/cadu.txt e leitor/faber.txt.
+As fichas dos modelos estão em leitor/cadu.txt e leitor/faber.txt.
 
 https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/cadu/medium
 https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/faber/medium

@@ -15,11 +15,13 @@ O banco contém 2.639 questões, com 2.098 itens de certo ou errado e 541 quest�
 
 Este site público não pede senha. O progresso, o nome informado, os favoritos, os links individuais e as revisões ficam no armazenamento local do navegador. Quem usa o mesmo perfil do navegador pode vê-los. Limpar os dados do site apaga esses registros. Cada endereço de hospedagem tem o próprio histórico.
 
-O leitor usa vozes sintéticas. O primeiro uso de um modelo local pode baixar cerca de 48 MB. Também é possível selecionar a voz do dispositivo. A voz do sistema pode usar serviços de fala do fornecedor.
+Todas as leituras usam o Cadu, inclusive as alternativas, as chamadas do Cabo L Silva e as correções. A narração automática, a leitura das alternativas e as chamadas podem ser ajustadas em **Voz do Cadu**. Preferências antigas de outro leitor são ignoradas, sem alterar o progresso.
+
+As saudações personalizadas são sintetizadas no navegador, sem enviar o nome a um serviço externo. O modelo e os dados de pronúncia podem consumir até 48 MB no primeiro uso. Para nomes que o leitor não reconhece ou em caso de falha na saudação, há uma mensagem geral gravada com o próprio Cadu. A pronúncia de nomes pouco comuns pode variar. Se a leitura de uma questão falhar, o site permite tentar novamente sem trocar de voz.
 
 ## Execução
 
-O projeto funciona sem compilação. Na pasta do projeto, execute `python3 -m http.server 8080` e abra [a página local](http://localhost:8080/). Para rodar os testes, use `node testes.mjs` com Node.js 22 ou superior. No GitHub Pages, selecione a raiz do ramo `main`.
+O projeto funciona sem compilação. Na pasta do projeto, execute `python3 -m http.server 8080` e abra [a página local](http://localhost:8080/). Para rodar os testes, use `node testes.mjs` com Node.js 22 ou superior. No GitHub Pages, o site é publicado a partir da raiz do ramo `gh-pages`.
 
 - `index.html`, `app.mjs` e `style.css` formam a interface.
 - `curso.mjs`, `base.mjs`, `tipos.mjs` e `treinos.mjs` compõem o banco. Os identificadores precisam permanecer estáveis para preservar a revisão de cada questão.

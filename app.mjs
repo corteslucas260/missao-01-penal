@@ -7,8 +7,8 @@ import lessons from './resumos.mjs?v=5';
 import penal, {exams, sources, chapters} from './curso.mjs?v=5';
 import {tracks,groups,editais,category,forTrack} from './carreiras.mjs?v=5';
 import { icon as I } from './icons.mjs?v=2';
-import { makePlayer, makePreview, readerName, voices } from './voice.mjs?v=5';
-import { profileEditor } from './tratamento.mjs?v=5';
+import { makePlayer, makePreview, readerName, useCadu } from './voice.mjs?v=6';
+import { profileEditor } from './tratamento.mjs?v=6';
 import { resolveProfile, greeting } from './perfil.mjs';
 
 // Os cadernos são módulos de dados independentes. O progresso é separado por matéria.
@@ -52,6 +52,7 @@ try {
     if(state.mode && (!state.mode.ids?.includes(state.id)||!state.mode.ids.every(id=>byId.has(id))))state.mode=null;
   }
 } catch{persist=false;}
+useCadu(state.prefs);
 scopeTrack(state.track);
 if(!all.includes(state.id))state.id=all.find(id=>state.answers[id]===undefined)??all[0];
 if(state.mode&&!state.mode.ids.every(id=>all.includes(id)))state.mode=null;
@@ -493,38 +494,22 @@ function showResult(){
 }
 const toggle=(k,t,sub)=>`<label class="toggle"><span><strong>${t}</strong><small>${sub}</small></span><input type="checkbox" role="switch" name="${k}" ${state.prefs[k]?'checked':''}></label>`;
 function showReaders(){
- const p=state.prefs;
- show('Trocar voz',`<p class="muted guide">Compare a leitura do mesmo enunciado em português do Brasil.</p>
- <div class="readerCards">${[['cadu','Cadu','Tom grave e pausado'],['faber','Faber','Tom leve e conversado']].map(([id,name,desc])=>`
-  <div class="readerChoice"><label><input type="radio" name="speaker" value="${id}" ${p.voice===id?'checked':''}><span><b>${name}</b><small>${desc}</small></span></label>
-  <button class="sample" data-sample="${id}" aria-label="Ouvir amostra de ${name}" aria-pressed="false"><span class="sound">${I('Play',16,true)}</span></button></div>`).join('')}</div>
+ show('Narração do Cadu',`
+  <div class="soundDemos"><button class="demo" id="sampleCadu" aria-pressed="false">
+   <span class="sound">${I('Play',16,true)}</span>
+   <span><span class="demoType">Cadu · Português do Brasil</span><strong>Ouvir uma amostra</strong></span>
+   <span class="bars">${I('AudioLines',21)}</span>
+  </button></div>
+  ${toggle('auto','Narração automática','Após o primeiro play, ouvir a correção e as próximas questões.')}
+  ${toggle('options','Ler as alternativas','Ouvir cada opção depois do enunciado.')}
   ${toggle('calls','Chamadas do Cabo L Silva','Ouvir a saudação ou o aviso antes da correção.')}
-  <p class="note">Cadu e Faber são vozes sintetizadas. As 400 questões anteriores já têm áudio gravado. Para ler as novas, o site baixa a voz escolhida no primeiro uso (cerca de 48 MB) e gera a narração no aparelho.</p>
-  <div class="builder"><label>Leitura das questões novas<select id="nativeVoice"></select></label></div>
-  <button class="btn plain wide" id="nativeSample" aria-pressed="false"><span class="sound">${I('Play',16,true)}</span>Ouvir voz do aparelho</button>
-  <button class="btn primary wide" data-act="saveReaders">Salvar vozes</button>`);
- const native=$('#nativeVoice');
- function loadVoices(){
-  const val=native.value||p.deviceVoice||'';
-  native.replaceChildren(new Option('Ler com Cadu ou Faber, conforme seleção',''),new Option('Voz automática do aparelho','auto'),...voices().map(v=>new Option(v.name+' · '+v.lang,v.voiceURI)));
-  if([...native.options].some(o=>o.value===val))native.value=val;
- }
- $('#nativeSample').onclick=e=>preview.start(e.currentTarget,{...p,deviceVoice:native.value},accountName,'device');
- native.onchange=preview.stop;
- loadVoices();globalThis.speechSynthesis?.addEventListener?.('voiceschanged',loadVoices,{once:true});
- modal.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{
-   const id=b.dataset.sample;
-   modal.querySelector('input[value="'+id+'"]').checked=true;
-   preview.start(b,p,accountName,id);
- });
- modal.querySelectorAll('[name=speaker]').forEach(input=>input.onchange=preview.stop);
+  <p class="note">O Cadu lê enunciados, alternativas, saudações e correções. Para gerar o áudio neste aparelho, o primeiro uso pode baixar até 48 MB.</p>
+  <button class="btn primary wide" data-act="saveReaders">Salvar preferências</button>`);
+ $('#sampleCadu').onclick=e=>preview.start(e.currentTarget,state.prefs,accountName,'amostra');
 }
 function saveReaders(){
- state.prefs.deviceVoice=$('#nativeVoice').value;
- state.prefs.voiceMode=state.prefs.deviceVoice?'device':'model';
- state.prefs.voice=modal.querySelector('input[name=speaker]:checked').value;
- state.prefs.calls=modal.querySelector('input[name=calls]').checked;
- save();closeModal();render();notice('Preferências de voz salvas.');
+ for(const key of ['auto','options','calls'])state.prefs[key]=modal.querySelector('[name='+key+']').checked;
+ save();closeModal();render();notice('Preferências de narração salvas.');
 }
 function toggleOptions(){
  const live=player.playing;
@@ -537,7 +522,7 @@ function showSettings(){
  const p=state.prefs;
  show('Configurações',`
  <button class="profileShortcut" data-act="profile"><img src="./cabo-l-silva.svg" alt=""><span><strong>Meu perfil e voz</strong><small>${esc(greeting(p,accountName).phrase)}</small></span>${I('ChevronRight',20)}</button>
- <button class="selectTopic" data-act="readers">${I('Headphones',18)}<span>Leitor · ${readerName(p)}</span>${I('ChevronRight',18)}</button>
+ <button class="selectTopic" data-act="readers">${I('Headphones',18)}<span>Leitor · ${readerName}</span>${I('ChevronRight',18)}</button>
  ${toggle('auto','Narração automática','Depois do primeiro play, ouvir as correções e as próximas questões.')}
  ${toggle('options','Ler as alternativas','Ouvir cada opção após o enunciado, com uma pausa entre elas.')}
  ${toggle('calls','Chamadas do Cabo L Silva','Ouvir a saudação ou o aviso antes da correção.')}

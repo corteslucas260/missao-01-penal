@@ -404,6 +404,7 @@ h3{margin:20px 0 8px;letter-spacing:-.02em}
 .demo.playing .sound{background:var(--accent);color:white}
 .demo:disabled{opacity:.6}
 .demo:focus-visible{outline-offset:-3px}
+#sampleCadu{width:100%}
 #voiceDesc{margin-top:12px;line-height:1.4}
 #voiceNotice{color:#ae403c;font-size:.87rem}
 #voiceNotice:not(:empty){margin-top:10px}
@@ -464,7 +465,7 @@ button.origin:hover{text-decoration:underline;text-underline-offset:3px}
 .binary .option span:nth-child(2){flex:none}
 .refs{display:flex;align-items:center;flex-wrap:wrap;gap:2px 18px;margin-top:8px}
 .refs a{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;line-height:1.3;font-weight:bold;padding-block:6px}
-.topicChoice small,.readerChoice small{display:block;font-size:.855rem;font-weight:400;color:#51665b;margin-top:4px}
+.topicChoice small{display:block;font-size:.855rem;font-weight:400;color:#51665b;margin-top:4px}
 .guide{font-size:.93rem}
 .collection,.endBanner{display:flex;width:100%;padding:13px 12px;background:#edf6ef;color:#11583f;gap:8px;text-align:left;justify-content:flex-start;border-radius:11px;font-size:.95rem;margin:16px 0}
 .collection span{font-size:.82rem;font-weight:400;margin-left:auto}
@@ -496,13 +497,6 @@ button.origin:hover{text-decoration:underline;text-underline-offset:3px}
 [aria-pressed=true] .optSwitch:after{transform:translateX(10px)}
 .option.reading:not(:disabled){outline:2px solid #dfa424;outline-offset:1px}
 .option.reading:not(.chosen,:disabled){background:#fff9e9;border-color:transparent}
-.readerCards{display:grid;gap:10px;margin:18px 0 5px}
-.readerChoice{border:1px solid #d4ded6;border-radius:13px;display:flex;align-items:center;padding-right:14px}
-.readerChoice:has(:checked){background:#eff9f1;border-color:#1a7558;box-shadow:inset 0 0 0 .6px #1a7558}
-.readerChoice label{display:flex;align-items:center;gap:12px;flex:1;cursor:pointer;padding:16px 8px 16px 14px}
-.readerChoice input{height:18px;width:18px;accent-color:var(--accent);margin:0}
-.sample{width:41px;height:41px;border-radius:50%;color:white;background:#155c45;flex:none}
-.sample.playing{background:#ffce64;color:#18402c}
 @media(max-height:830px) and (min-width:901px){
  .steps{margin-top:7px}
  .steps button{min-height:32px}

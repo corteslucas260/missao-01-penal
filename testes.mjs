@@ -2,25 +2,38 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {afterAnswer,migrateReviews,schedule,DAY} from './revisao.mjs';
 import {expand} from './treinos.mjs';
-import {buildQueue,intro} from './voice.mjs';
+import {buildQueue,intro,useCadu,readerName} from './voice.mjs';
 import penal,{chapters,sources} from './curso.mjs';
 import {tracks,forTrack,category} from './carreiras.mjs';
 import sheets from './cadernos.mjs';
 import segments from './audio/trechos.mjs';
 const lex=JSON.parse(readFileSync('./leitor/pt.json','utf8'));
 const files=new Map();
-assert.equal(Object.keys(segments).length,2400);
+assert.equal(Object.keys(segments).length,1200);
 for(const [key,[path,offset,length]] of Object.entries(segments)){
+ assert(key.startsWith("cadu/")&&path.startsWith("cadu/"));
  if(!files.has(path))files.set(path,readFileSync('./audio/'+path));
  const data=files.get(path).subarray(offset,offset+length);
  assert(data.length===length&&length>0);
  assert(data.subarray(0,3).toString()==='ID3'||(data[0]===255&&(data[1]&224)===224));
 }
 files.clear();
-for(const voice of ['faber','cadu'])for(const callAs of ['guerreiro','guerreira','nome'])for(const good of [true,false]){
- const clip=intro({voice,callAs,nickname:'Estudante'},'',good);
- assert(clip.file===voice+'/'+(good?'acerto':'revisar')&&existsSync('./audio/'+clip.file+'.mp3')&&clip.length>0);
+assert.equal(readerName,'Cadu');
+const legacy={voice:'faber',voiceMode:'device',deviceVoice:'auto',nickname:'Lucas',rate:1.25,calls:true,options:true};
+const migrated={...legacy};useCadu(migrated);
+assert.deepEqual(migrated,{voice:'cadu',nickname:'Lucas',rate:1.25,calls:true,options:true});
+assert(!/speechSynthesis|SpeechSynthesisUtterance|faber/i.test(readFileSync('voice.mjs','utf8')+readFileSync('leitor/narrar.js','utf8')));
+for(const key of ['amostra','acerto','revisar'])assert(existsSync('./audio/cadu/'+key+'.mp3'));
+for(const callAs of ['guerreiro','guerreira','nome'])for(const nickname of ['Lucas','Priscila','Luiza','Matheus','Maria','Cauê','Nathália','Ana-Clara']){
+ const good=intro({...legacy,callAs,nickname},'',true);
+ assert.equal(good.ai,'cadu');
+ assert.equal(good.text,'Boa, '+(callAs==='nome'?nickname:callAs)+'! É isso aí!');
+ assert(good.phones.length===2&&good.phones.every(row=>row[0]===1&&row.at(-1)===2&&row.every(Number.isInteger)));
+ assert.equal(good.backup.file,'cadu/acerto');
+ assert.equal(intro({...legacy,callAs,nickname},'',false).file,'cadu/revisar');
 }
+assert.equal(intro({callAs:'nome',nickname:'王'},'',true).file,'cadu/acerto');
+assert.deepEqual(intro(legacy,'').phones[0],[1,0,15,0,120,0,27,0,50,0,8,0,3,0,24,0,120,0,33,0,23,0,50,0,31,0,4,0,2]);
 assert.equal(Object.keys(sheets).length,37);
 assert.equal(Object.values(sheets).flatMap(x=>x.rows).length,536);
 const b=expand(penal.questions,chapters),map=new Map(b.map(q=>[q.id,q]));
@@ -32,12 +45,18 @@ for(const q of b){
  assert(!q.focus||q.prompt.includes(q.focus));
  assert.equal(q.choices.length,new Set(q.choices).size);
  assert(!/undefined|NaN|\[|\]/.test(q.prompt+q.why+q.choices.join('')));
- for(const voice of ['cadu','faber'])for(const choice of [undefined,q.key,(q.key+1)%q.choices.length]){
-  const list=buildQueue(q,choice,{voice,calls:true,options:true,callAs:'nome'},'Estudante');
+ for(const prefs of [legacy,migrated])for(const choice of [undefined,q.key,(q.key+1)%q.choices.length]){
+  const list=buildQueue(q,choice,prefs,'Estudante');
+  assert.equal(list.length,choice===undefined?(q.generated?1+q.choices.length:2):2);
+  assert.equal(buildQueue(q,choice,{...prefs,calls:false,options:false},'').length,1);
   for(const e of list){
    assert(e.length>0&&Number.isFinite(e.length));
-   if(e.file)assert(segments[e.file]||existsSync('./audio/'+e.file+'.mp3'),e.file);
-   else assert(e.text?.trim()&&lex[e.text]?.length>0);
+   if(e.file)assert(e.file.startsWith('cadu/')&&(segments[e.file]||existsSync('./audio/'+e.file+'.mp3')),e.file);
+   else {
+     assert.equal(e.ai,'cadu');
+     if(e.phones)assert.equal(e.backup.file,'cadu/acerto');
+     else assert(e.text?.trim()&&lex[e.text]?.length>0);
+   }
   }
  }
 }

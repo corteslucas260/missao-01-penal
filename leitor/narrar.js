@@ -1,4 +1,4 @@
-// Narração local. Somente o texto fixo do banco de questões é convertido aqui.
+// Narração local pelo Cadu. Recebe textos do banco ou os fonemas da saudação.
 importScripts('./ort.wasm.min.js');
 ort.env.wasm.numThreads=1;
 ort.env.wasm.wasmPaths=new URL('./',self.location.href).href;
@@ -9,7 +9,7 @@ async function get(path,format){
  if(!res.ok)throw Error(path);
  return res[format]();
 }
-// Os coeficientes das duas vozes são distribuídos em float16. Recomponha float32
+// Os coeficientes da voz do Cadu são distribuídos em float16. Recomponha float32
 // no worker para preservar a compatibilidade com as operações do modelo.
 function unpack(meta,parts){
  const data=new Uint8Array(parts.reduce((n,p)=>n+p.byteLength,0));
@@ -29,9 +29,8 @@ function unpack(meta,parts){
  return output;
 }
 let engine,library;
-async function init(name){
- const [meta,parts,lexicon]=await Promise.all([get(name+'.json','json'),Promise.all([1,2,3,4].map(i=>get(name+'-'+i+'.bin','arrayBuffer'))),get('pt.json?v=5','json')]);
- library=lexicon;
+async function init(){
+ const [meta,parts]=await Promise.all([get('cadu.json','json'),Promise.all([1,2,3,4].map(i=>get('cadu-'+i+'.bin','arrayBuffer')))]);
  return ort.InferenceSession.create(unpack(meta,parts),{executionProviders:['wasm'],graphOptimizationLevel:'all'});
 }
 function wav(parts){
@@ -45,12 +44,15 @@ function wav(parts){
  for(const row of parts){for(const v of row)pcm[k++]=Math.round(29500*v/peak);k+=3700;}
  return mem;
 }
-async function speak(text,name){
- engine??=init(name);
- const session=await engine,parts=[];
- if(!library[text])throw Error('Texto sem codificação');
- for(const encoded of library[text]){
-   const ids=BigInt64Array.from(atob(encoded),x=>BigInt(x.charCodeAt(0)));
+async function speak(text,phones){
+ engine??=init().catch(e=>{engine=null;throw e;});
+ if(!phones)library??=get('pt.json?v=5','json').catch(e=>{library=null;throw e;});
+ const [session,lexicon]=await Promise.all([engine,phones?null:library]);
+ const parts=[];
+ const sentences=phones||lexicon[text]?.map(encoded=>Uint8Array.from(atob(encoded),x=>x.charCodeAt(0)));
+ if(!sentences?.length)throw Error('Texto sem codificação');
+ for(const sentence of sentences){
+   const ids=BigInt64Array.from(sentence,BigInt);
    const output=await session.run({
     input:new ort.Tensor('int64',ids,[1,ids.length]),
     input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(ids.length)),[1]),
@@ -62,9 +64,9 @@ async function speak(text,name){
 }
 let jobs=Promise.resolve();
 onmessage=event=>{
- const {id,text,name}=event.data;
+ const {id,text,phones}=event.data;
  jobs=jobs.then(async()=>{
-  try{const data=await speak(text,name);postMessage({id,data},[data]);}
+  try{const data=await speak(text,phones);postMessage({id,data},[data]);}
   catch(e){postMessage({id,error:String(e?.message||e).slice(0,220)});}
  });
 };

@@ -1,17 +1,20 @@
-import secondsByTrack from './audio/tempos.mjs?v=5';
-import segments from './audio/trechos.mjs?v=5';
+import secondsByTrack from './audio/tempos.mjs?v=6';
+import segments from './audio/trechos.mjs?v=6';
 import { icon } from './icons.mjs?v=2';
 
-const synth = globalThis.speechSynthesis;
+import { greeting } from './perfil.mjs';
+import { greetingPhones } from './leitor/saudacao.mjs?v=6';
+
+export const readerName='Cadu';
+export function useCadu(prefs){
+  prefs.voice='cadu';
+  delete prefs.voiceMode;
+  delete prefs.deviceVoice;
+}
 const speeds = [1, 1.1, 1.25, 1.5, 1.75, 2, .75, .9];
 const portrait = new URL('./cabo-l-silva.svg',import.meta.url).href;
 const format = s => Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 export const labelRate = n => n.toLocaleString('pt-BR',{minimumFractionDigits:n===1 || n===2 ? 1:0})+'×';
-export function voices() {
-  if (!synth) return [];
-  return synth.getVoices().filter(v=>/^pt([-_]|$)/i.test(v.lang))
-    .sort((a,b)=>Number(/br/i.test(b.lang))-Number(/br/i.test(a.lang)));
-}
 function waveform() {
   const heights=Array.from({length:100},(_,i)=>{
     const h=Math.floor(4+(.5+.5*Math.sin(i*12.9898+14*Math.sin(i*23.3)))*(12+20*Math.pow(Math.sin(.167*i),2)));
@@ -19,20 +22,16 @@ function waveform() {
   }).join('');
   return '<div class="signal">'+heights+'</div><div class="signal fill">'+heights+'</div>';
 }
-import { greeting } from './perfil.mjs';
-const reader=prefs=>prefs.voice==='faber'?'faber':'cadu';
-export const readerName=prefs=>reader(prefs)==='cadu'?'Cadu':'Faber';
-function clip(key,prefs={}){
-  const v=reader(prefs);
-  return {file:v+'/'+key,length:secondsByTrack[v][key]};
+function clip(key){
+  return {file:'cadu/'+key,length:secondsByTrack.cadu[key]};
 }
 export function intro(prefs,accountName,good=true){
-  if(!good)return clip('revisar',prefs);
+  if(!good)return clip('revisar');
   const g=greeting(prefs,accountName);
-  const backup=clip('acerto',prefs),voice=voices().find(v=>v.localService&&/^pt[-_]BR$/i.test(v.lang));
-  if(!voice||!globalThis.SpeechSynthesisUtterance)return backup;
-  const text=g.phrase+' É isso aí!';
-  return {text,voice,backup,length:2.1};
+  const phones=greetingPhones(g.term);
+  const backup=clip('acerto');
+  if(!phones)return backup;
+  return {text:g.phrase+' É isso aí!',phones,ai:'cadu',backup,length:2.6};
 }
 const normalize=text=>text
   .replace(/Lei 9\.099\/1995/g,'Lei nove mil e noventa e nove de mil novecentos e noventa e cinco')
@@ -43,26 +42,22 @@ const normalize=text=>text
   .replace(/1\/2\b/g,'metade').replace(/1\/3\b/g,'um terço').replace(/2\/3\b/g,'dois terços')
   .replace(/1\/4\b/g,'um quarto').replace(/1\/5\b/g,'um quinto').replace(/1\/6\b/g,'um sexto')
   .replace(/R\$ ([\d.]+)/g,(_,value)=>value.replaceAll('.','')+' reais');
-function localRow(value,prefs){
+function localRow(value){
  const text=normalize(value);
- const available=voices();
- const voice=available.find(v=>v.voiceURI===prefs.deviceVoice)||
-  available.find(v=>/br/i.test(v.lang)&&/(antonio|antônio|francisca-male|daniel|felipe|ricardo|br[aá]ulio|thiago|fabio|fábio|henrique|duarte|\bmale\b)/i.test(v.name))||
-  available.find(v=>/br/i.test(v.lang));
- return {text,voice,ai:prefs.voiceMode==='device'?null:reader(prefs),length:Math.max(1.4,text.length/13)};
+ return {text,ai:'cadu',length:Math.max(1.4,text.length/13)};
 }
 function localQueue(q,choice,prefs,name){
  const binary=q.choices.length===2;
  if(choice!==undefined){
    const correct=binary?'O item está '+q.choices[q.key].toLowerCase()+'. ':'A alternativa correta é a letra '+'ABCDE'[q.key]+'. ';
-   const queue=[localRow(correct+q.why,prefs)];
+   const queue=[localRow(correct+q.why)];
    if(prefs.calls!==false)queue.unshift(intro(prefs,name,choice===q.key));
    return queue;
  }
- const queue=[localRow((binary?'Julgue o item. ':'')+q.prompt,prefs)];
+ const queue=[localRow((binary?'Julgue o item. ':'')+q.prompt)];
  if(prefs.options){
   q.choices.forEach((txt,i)=>{
-   const row=localRow(binary?(i===0?'Certo,':'ou errado?'):'Alternativa '+'ABCDE'[i]+'. '+txt,prefs);
+   const row=localRow(binary?(i===0?'Certo,':'ou errado?'):'Alternativa '+'ABCDE'[i]+'. '+txt);
    row.marks=[];row.marks[i]=0;queue.push(row);
   });
  }
@@ -71,47 +66,49 @@ function localQueue(q,choice,prefs,name){
 
 export function buildQueue(q,choice,prefs,name) {
   if(q.generated)return localQueue(q,choice,prefs,name);
-  const cut=suffix=>clip(q.id+suffix,prefs);
+  const cut=suffix=>clip(q.id+suffix);
   if(choice!==undefined) {
     const list=[cut('c')];
     if(prefs.calls!==false)list.unshift(intro(prefs,name,choice===q.key));
     return list;
   }
   const list=[cut('q')];
-  if(prefs.options)list.push({...cut('a'),marks:secondsByTrack[reader(prefs)][q.id+'m']});
+  if(prefs.options)list.push({...cut('a'),marks:secondsByTrack.cadu[q.id+'m']});
   return list;
 }
-let worker,using,serial=0;
-const requests=new Map(),recent=new Map();
+let worker,serial=0;
+const requests=new Map(),recent=new Map(),inFlight=new Map();
 function stopWorker(){
  worker?.terminate();worker=null;
  for(const job of requests.values())job.reject(new Error('Leitor reiniciado'));
  requests.clear();
 }
 function narrate(row){
- const key=row.ai+':'+row.text;
+ const key=row.text;
  if(recent.has(key))return Promise.resolve(recent.get(key));
- if(using!==row.ai)stopWorker();
- using=row.ai;
+ if(inFlight.has(key))return inFlight.get(key);
  if(!worker){
-  worker=new Worker(new URL('./leitor/narrar.js?v=5',import.meta.url));
+  worker=new Worker(new URL('./leitor/narrar.js?v=6',import.meta.url));
   worker.onmessage=({data})=>{
    const item=requests.get(data.id);if(!item)return;
    requests.delete(data.id);
-   if(data.error){console.warn('Leitura local',data.error);item.reject(new Error(data.error));return;}
-   const url=URL.createObjectURL(new Blob([data.data],{type:'audio/wav'}));
-   recent.set(item.key,url);
-   if(recent.size>20){const k=recent.keys().next().value;URL.revokeObjectURL(recent.get(k));recent.delete(k);}
-   item.resolve(url);
+   if(data.error){item.reject(new Error(data.error));return;}
+   const blob=new Blob([data.data],{type:'audio/wav'});
+   recent.set(item.key,blob);
+   if(recent.size>20)recent.delete(recent.keys().next().value);
+   item.resolve(blob);
   };
   worker.onerror=stopWorker;
  }
  const id=++serial;
- return new Promise((resolve,reject)=>{
+ const job=new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>{if(requests.has(id))stopWorker();},95000);
   requests.set(id,{key,resolve:v=>{clearTimeout(timer);resolve(v);},reject:e=>{clearTimeout(timer);reject(e);}});
-  worker.postMessage({id,name:row.ai,text:row.text});
- });
+  // O nome é convertido em fonemas na página. Nada é enviado a um serviço de voz.
+  worker.postMessage(row.phones?{id,phones:row.phones}:{id,text:row.text});
+ }).finally(()=>inFlight.delete(key));
+ inFlight.set(key,job);
+ return job;
 }
 
 // O servidor pode atender ao intervalo solicitado (206) ou entregar o bloco inteiro (200).
@@ -130,17 +127,16 @@ function transport(update,failed,busy=()=>{}){
   let segmentRequest;
   function releaseSegments(){
     segmentRequest?.abort();segmentRequest=null;
-    for(const row of queue)if(row.file&&row.url){URL.revokeObjectURL(row.url);delete row.url;}
+    for(const row of queue)if(row.url){URL.revokeObjectURL(row.url);delete row.url;}
   }
   const audio=new Audio();
   audio.preload='none';
-  let queue=[],speed=1,total=0,offset=0,base=0,epoch=0,interval,guard,utterance;
-  let pending=false,running=false,done=false,reading=false,started=0,limit=0;
+  let queue=[],speed=1,total=0,offset=0,base=0,epoch=0,interval;
+  let pending=false,running=false,done=false,limit=0;
   function pos(){
     if(!running)return offset;
     if(pending)return base;
-    const elapsed=reading?Math.max(0,(performance.now()-started)*speed/1000):audio.currentTime;
-    return Math.min(base+elapsed,limit,total);
+    return Math.min(base+audio.currentTime,limit,total);
   }
   function paint(){
     const time=pos();
@@ -157,13 +153,9 @@ function transport(update,failed,busy=()=>{}){
   function stop(reset=false){
     if(running)offset=pos();
     segmentRequest?.abort();segmentRequest=null;
-    pending=false;busy(false);running=false;epoch++;clearInterval(interval);clearTimeout(guard);
+    pending=false;busy(false);running=false;epoch++;clearInterval(interval);
     audio.onended=audio.onloadedmetadata=audio.onerror=null;
     audio.pause();
-    if(utterance){
-      utterance.onend=utterance.onerror=utterance.onstart=null;
-      synth?.cancel();utterance=null;
-    }
     if(reset){offset=0;done=false;}
   }
   function play(position=offset){
@@ -182,7 +174,6 @@ function transport(update,failed,busy=()=>{}){
     }
     function next(){
       if(id!==epoch)return;
-      clearTimeout(guard);
       if(i>=queue.length){
         stop();done=true;offset=total;paint();return;
       }
@@ -200,59 +191,34 @@ function transport(update,failed,busy=()=>{}){
       }
       if(row.ai&&!row.url){
         pending=true;busy(true);paint();
-        Promise.resolve().then(()=>narrate(row)).then(url=>{
+        Promise.resolve().then(()=>narrate(row)).then(blob=>{
           if(id!==epoch)return;
-          pending=false;busy(false);row.url=url;next();
+          pending=false;busy(false);row.url=URL.createObjectURL(blob);next();
         }).catch(()=>{
           if(id!==epoch)return;
-          pending=false;busy(false);row.ai=null;next();
+          pending=false;busy(false);
+          // Se a chamada personalizada falhar, a chamada gravada também é do Cadu.
+          if(!row.backup)return fail();
+          total+=row.backup.length-row.length;
+          queue[i]=row.backup;next();
         });
         return;
       }
-      reading=!!row.text&&!row.url;
-      if(!reading) {
-        audio.onended=advance;
-        audio.onerror=fail;
-        audio.onloadedmetadata=()=>{
-          if(row.url&&id===epoch&&Number.isFinite(audio.duration)){
-            total+=audio.duration-row.length;row.length=audio.duration;limit=base+row.length;
-            const ahead=queue[i+1];
-            if(ahead?.ai&&!ahead.url)Promise.resolve().then(()=>narrate(ahead)).then(url=>{if(id===epoch)ahead.url=url;}).catch(()=>{});
-          }
-          if(id===epoch&&skip>0)audio.currentTime=Math.min(skip,Math.max(0,audio.duration-.04));
-        };
-        audio.src=row.url||new URL('./audio/'+row.file+'.mp3',import.meta.url).href;
-        audio.playbackRate=speed;
-        audio.play().catch(fail);
-      } else {
-        const parts=row.text.split(/\s+/);
-        let start=Math.floor(parts.length*skip/row.length);
-        const fallback=()=>{
-          if(id!==epoch)return;
-          if(!row.backup)return fail();
-          queue[i]=row.backup;
-          total=queue.reduce((v,e)=>v+e.length,0);
-          play(base);
-        };
-        function part(){
-          if(id!==epoch)return;
-          if(start>=parts.length){utterance=null;advance();return;}
-          let to=start;
-          while(to<parts.length && to-start<24){
-            if(/[.?!]$/.test(parts[to++])&&to-start>3)break;
-          }
-          if(!synth||!globalThis.SpeechSynthesisUtterance)return fallback();
-          const u=utterance=new SpeechSynthesisUtterance(parts.slice(start,to).join(' '));
-          u.lang=row.voice?.lang||'pt-BR';if(row.voice)u.voice=row.voice;u.rate=speed*.96;u.pitch=.97;
-          started=performance.now()-1000*row.length*start/parts.length/speed;
-          u.onstart=()=>{clearTimeout(guard);started=performance.now()-1000*row.length*start/parts.length/speed;};
-          u.onend=()=>{if(id===epoch){clearTimeout(guard);start=to;part();}};
-          u.onerror=fallback;
-          guard=setTimeout(fallback,4000);
-          try{synth.speak(u);}catch{fallback();}
+      if(!row.url&&!row.file)return fail();
+      audio.onended=advance;
+      audio.onerror=fail;
+      audio.onloadedmetadata=()=>{
+        if(id!==epoch)return;
+        if(Number.isFinite(audio.duration)){
+          total+=audio.duration-row.length;row.length=audio.duration;limit=base+row.length;
+          if(skip>0)audio.currentTime=Math.min(skip,Math.max(0,audio.duration-.04));
         }
-        part();
-      }
+        const ahead=queue[i+1];
+        if(ahead?.ai&&!ahead.url)Promise.resolve().then(()=>narrate(ahead)).catch(()=>{});
+      };
+      audio.src=row.url||new URL('./audio/'+row.file+'.mp3',import.meta.url).href;
+      audio.playbackRate=speed;
+      audio.play().catch(fail);
       paint();
     }
     interval=setInterval(paint,130);next();
@@ -269,8 +235,7 @@ function transport(update,failed,busy=()=>{}){
     get playing(){return running;},
     seek(value){stop();offset=Number(value);done=false;paint();},
     rate(value){
-      if(reading&&running){const resume=pos();speed=value;play(resume);}
-      else{speed=value;audio.playbackRate=speed;paint();}
+      speed=value;audio.playbackRate=speed;paint();
     }
   };
 }
@@ -296,7 +261,7 @@ export function makePlayer(el,prefs,save,accountName) {
   },()=>{
     active=false;
     const hint=el.querySelector('.voiceHelp');
-    hint.textContent=el.dataset.local==='1'?'Leitura indisponível. Verifique se o aparelho tem uma voz em português instalada ou selecione outra em Trocar voz.':'Não foi possível carregar o áudio. Confira a conexão e toque em reproduzir para tentar de novo.';
+    hint.textContent='Não foi possível reproduzir a voz do Cadu. Verifique a conexão e toque em reproduzir para tentar de novo.';
     hint.hidden=false;
   },pending=>{
     const box=el.querySelector('.loadingAudio');
@@ -308,9 +273,8 @@ export function makePlayer(el,prefs,save,accountName) {
   }
   function load(q,choice,autoplay=false){
     const graded=choice!==undefined,right=choice===q.key;
-    const speaker=q.generated&&prefs.voiceMode==='device'?'Aparelho':readerName(prefs);
-    el.dataset.local=q.generated?'1':'0';
-    const duration=main.set(buildQueue(q,choice,prefs,accountName),rate);
+    const tracks=buildQueue(q,choice,prefs,accountName);
+    const duration=main.set(tracks,rate);
     rootText=graded?'a correção':'o enunciado';
     el.innerHTML=`<section class="player${graded&&!right?' wrong':''}" aria-label="Narração da questão">
       <img class="instrutor" src="${portrait}" alt="">
@@ -322,11 +286,11 @@ export function makePlayer(el,prefs,save,accountName) {
       </div></div>
     </section>
     <div class="readerline">
-      <button data-act="readers" aria-label="Trocar voz. Leitor atual, ${speaker}">${icon('Headphones',17)}${speaker} · Trocar voz</button>
+      <button data-act="readers" aria-label="Configurar narração do Cadu">${icon('Headphones',17)}Voz do Cadu ${icon('ChevronRight',14)}</button>
       ${graded?'<button data-act="questionAudio">'+icon('BookOpen',16)+'Ouvir questão</button>':`<button data-act="toggleOptions" aria-pressed="${!!prefs.options}"><i class="optSwitch"></i>Ler alternativas</button>`}
     </div>
-    ${q.generated&&prefs.voiceMode!=='device'&&!worker?'<p class="voiceSize">Primeiro uso desta voz · cerca de 48 MB. Para economizar dados, escolha a voz do aparelho.</p>':''}
-    <p class="loadingAudio" role="status" hidden>Preparando a leitura… O primeiro uso da voz pode demorar um pouco.</p>
+    ${tracks.some(t=>t.ai)&&!worker?'<p class="voiceSize">A primeira leitura com o Cadu pode baixar até 48 MB.</p>':''}
+    <p class="loadingAudio" role="status" hidden>Preparando a voz do Cadu… A primeira leitura pode demorar um pouco.</p>
     <p class="voiceHelp" role="status" hidden></p>`;
 
     el.querySelector('.play').onclick=()=>main.playing?main.pause():play();
@@ -352,14 +316,22 @@ export function makePreview(notify){
       btn.querySelector('.sound').innerHTML=icon(running?'Square':'Play',16,true);
       btn.setAttribute('aria-pressed',String(running));
     }
-  },()=>notify('Não foi possível reproduzir esta prévia. Tente novamente.'));
+  },()=>notify('Não foi possível reproduzir a voz do Cadu. Tente novamente.'),pending=>{
+    if(!btn)return;
+    btn.setAttribute('aria-busy',String(pending));
+    const label=btn.querySelector('.demoType');
+    if(label){
+      label.dataset.caption??=label.textContent;
+      label.textContent=pending?'Preparando a voz do Cadu…':label.dataset.caption;
+    }
+  });
   function stop(){preview.pause();btn=null;}
   function start(b,prefs,accountName,kind){
     const endOnly=btn===b&&preview.playing;
     stop();
     if(endOnly)return;
     btn=b;
-    const row=kind==='device'?localRow('Julgue o item. A lei penal mais benéfica pode retroagir, mesmo após o trânsito em julgado. Certo, ou errado?',{...prefs,voiceMode:'device'}):['faber','cadu'].includes(kind)?clip('amostra',{voice:kind}):intro(prefs,accountName,kind==='acerto');
+    const row=kind==='amostra'?clip('amostra'):intro(prefs,accountName,kind==='acerto');
     preview.set([row]);preview.play(0);
   }
   window.addEventListener('pagehide',stop);
