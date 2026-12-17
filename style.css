@@ -711,3 +711,66 @@ button.origin:hover{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:323px){.top .brand img{display:none}}
 .voiceSize,.loadingAudio{color:#50635a;font-size:.8rem;margin:2px 2px 9px}.loadingAudio{font-weight:bold;color:var(--accent)}
 .builder select{appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23305848' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center/17px}
+
+/* Missão, confiança, informe do edital e simulado */
+.coachNav,.coachNav button,.confidence,.instructor,.dayTotal,.examTop,.mockNav,.listen{display:flex;align-items:center}
+.coachNav{margin:0 0 16px;gap:8px}
+.coachNav button{font-size:.88rem;font-weight:700;gap:8px;justify-content:center;color:var(--accent);border:1px solid #cddfd5;border-radius:10px;min-height:42px;padding:5px 13px}
+.coachNav .launch{flex:1;justify-content:flex-start;color:var(--deep);background:#eaf5ee;border-color:#d7e9dd}
+.coachNav b{background:white;padding:1px 9px;font-size:.78rem;border-radius:30px;margin-left:auto}
+.coachNav button:hover,.confidence button:hover,.boardGrid button:hover{border-color:var(--accent)}
+.confidence{gap:6px;margin:12px 0 3px;flex-wrap:wrap;color:#455a53}
+.confidence button,.boardGrid button{min-height:36px;font-weight:700;border:1px solid var(--line);border-radius:9px;padding:6px 12px;font-size:.85rem;justify-content:center}
+.confidence small{font-size:.82rem;flex:1}
+.confidence small span{color:var(--muted)}
+.confidence button[aria-pressed=true],.boardGrid button[aria-pressed=true],.examOptions button[aria-pressed=true]{color:#0d523d;background:var(--soft);border-color:#137254;box-shadow:inset 0 0 0 1px #137254}
+.bizu,.rules,.alignment{padding:14px 16px;border-radius:12px;background:#f7faf7;border:1px solid #dce7df;margin:12px 0}
+.bizu{background:#fffdf5;border-color:#e9dbaf}
+.bizu strong{font-size:.92rem;color:#745414}
+.feedback .bizu p,.bizu p{margin:5px 0;font-size:calc(.94rem + var(--bump))}
+.feedback .clue{font-size:calc(.94rem + var(--bump));font-weight:700}
+.listen,.clearMock,.reportLink{font-size:.89rem;font-weight:700;color:var(--accent);min-height:34px;gap:6px}
+.listen .sound{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#deefe6}
+.listen.playing .sound{color:white;background:var(--accent)}
+.coach,.scoreBox{padding:18px 19px;background:#0c362b;color:white;border-radius:14px;margin-bottom:18px}
+.coach p,.rules p,.alignment p{margin-top:10px;font-size:.95rem}
+.coach strong,.instructor small,.scoreBox small{color:#ffdc89}
+.instructor{gap:12px;line-height:1.25}
+.instructor img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#eaf3df}
+.instructor h3,.scoreBox b{font-size:1.35rem;margin-top:5px}
+.instructor small{font-size:.77rem;font-weight:700;letter-spacing:.04em}
+.dayTotal,.examTop{justify-content:space-between;gap:12px}
+.dayTotal span{font-size:.9rem;color:var(--accent);font-weight:700}
+.modalBody progress{display:block;accent-color:var(--accent);width:100%;height:14px;margin:5px 0 10px}
+.nextItem{font-size:.93rem;color:#41544d;margin:8px 0 12px}
+.boardGrid,.examOptions,.mockNav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0}
+.boardGrid button{min-height:46px}
+.rules small,.alignment small{color:#496258;display:block;margin-top:10px}
+.alignment summary,.examReview summary{font-weight:700;color:var(--accent);cursor:pointer}
+.examTop{font-size:.95rem;border-bottom:1px solid var(--line);padding-bottom:10px}
+.examTop [role=timer]{background:var(--deep);border-radius:7px;color:#fff;padding:5px 10px;font-variant-numeric:tabular-nums;min-width:69px;text-align:center}
+.examPrompt{white-space:pre-line;margin:15px 0 8px;font-size:calc(1.06rem + var(--bump));overflow-wrap:anywhere}
+.examOptions:not(.duo){grid-template-columns:1fr}
+.examOptions button{padding:12px 14px;border:1px solid #cddbd3;border-radius:10px;text-align:left;gap:10px;justify-content:start;font-size:calc(1rem + var(--bump));min-height:48px;line-height:1.4}
+.examOptions.duo button{justify-content:center;font-weight:700}
+.mockNav .btn{margin:0;width:100%}
+.examGrid{margin-top:18px}
+.examGrid .filled{background:#d5eee1;color:#10513e}
+.examGrid .current{outline:2px solid var(--accent);outline-offset:1px}
+.examReview{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:12px 15px}
+.examReview summary small{display:block;color:#425941;font-weight:400;margin-top:4px}
+.examReview p{margin:10px 0;overflow-wrap:anywhere}
+.scoreBox p{margin:7px 0}
+.modalBody>.btn.wide+.btn.wide{margin-top:8px}
+@media(max-width:520px){
+ .coachNav{gap:6px;margin:0 0 11px}
+ .coachNav button{font-size:.81rem;gap:5px;min-height:39px;padding:5px 9px}
+ .coachNav b{font-size:.74rem;padding:1px 6px}
+ .confidence{gap:4px}
+ .confidence button{font-size:.78rem;padding:6px 9px;min-height:37px}
+ .confidence small{font-size:.76rem}
+ .confidence small span{display:none}
+ .examReview{padding:11px}
+ .mockNav button.btn{font-size:.91rem;padding:8px 5px}
+}
+@media(max-width:365px){.coachNav button svg{display:none}.confidence button{padding-inline:6px}.confidence small{min-width:100%}}

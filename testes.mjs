@@ -34,8 +34,8 @@ for(const callAs of ['guerreiro','guerreira','nome'])for(const nickname of ['Luc
 }
 assert.equal(intro({callAs:'nome',nickname:'王'},'',true).file,'cadu/acerto');
 assert.deepEqual(intro(legacy,'').phones[0],[1,0,15,0,120,0,27,0,50,0,8,0,3,0,24,0,120,0,33,0,23,0,50,0,31,0,4,0,2]);
-assert.equal(Object.keys(sheets).length,37);
-assert.equal(Object.values(sheets).flatMap(x=>x.rows).length,536);
+assert.equal(Object.keys(sheets).length,38);
+assert.equal(Object.values(sheets).flatMap(x=>x.rows).length,597);
 const b=expand(penal.questions,chapters),map=new Map(b.map(q=>[q.id,q]));
 assert.equal(b.length,2639);assert.equal(map.size,2639);
 assert.equal(new Set(b.map(q=>q.prompt)).size,2639);
@@ -54,7 +54,8 @@ for(const q of b){
    if(e.file)assert(e.file.startsWith('cadu/')&&(segments[e.file]||existsSync('./audio/'+e.file+'.mp3')),e.file);
    else {
      assert.equal(e.ai,'cadu');
-     if(e.phones)assert.equal(e.backup.file,'cadu/acerto');
+     if(e.phones&&e.backup)assert.equal(e.backup.file,'cadu/acerto');
+     else if(e.phones)assert(q.id===112&&e.phones.every(v=>v[0]===1&&v.at(-1)===2));
      else assert(e.text?.trim()&&lex[e.text]?.length>0);
    }
   }
@@ -84,3 +85,79 @@ assert.equal(b.filter(q=>q.choices.length===2).length,2098);
 assert.equal(b.filter(q=>['Parte geral','Crimes em espécie'].includes(category(chapters.indexOf(q.topic)+1))).length,2492);
 for(const t of Object.keys(tracks))assert(forTrack(t,b,chapters).length>0);
 console.log('Testes concluídos. Foram verificados o banco, as opções de leitura, o agendamento, os planos e os cadernos de prova.');
+
+import {exams} from './curso.mjs';
+import {roteiro} from './carreiras.mjs';
+import {respostas,anterior,externos,via,letra} from './conferencia.mjs';
+import {bizu,explique} from './bizus.mjs';
+import {pistas} from './provas.mjs';
+import vozes from './dicas-cadu.mjs';
+import {planoDiario,simulado,resultado,boardFor,diagnostico} from './missoes.mjs';
+const counts={};
+for(const q of b){
+ assert.equal(letra(q),respostas[q.id-1],q.id);
+ assert(vozes[bizu(q,chapters)].length>0);
+ for(let i=0;i<q.choices.length;i++)assert(!/undefined|NaN/.test(explique(q,i)));
+ const method=via(q);counts[method]=(counts[method]||0)+1;
+ assert(!q.exam?.verbatim);
+ if(!q.exam)continue;
+ const {tag,number,page}=q.exam;
+ if(tag==='cl')continue;
+ assert.equal(externos[tag][number],letra(q));
+ if(tag==='cd')assert.equal(page,number<110?1:2);
+}
+assert.equal(counts['Leitura editorial'],292);
+assert.equal(counts['Gabarito de prova'],103);
+assert.equal(counts['Justificativa da FCC'],5);
+assert.equal(counts['Recálculo ou comparação legal'],841);
+assert.equal(counts['Conferência de I e II'],628);
+assert.equal(counts['Coerência com a matriz'],770);
+assert.equal(Object.keys(anterior).length,13);
+assert.equal(Object.keys(roteiro).length,12);
+assert.equal(Object.values(pistas).flatMap(v=>Object.keys(v)).length,61);
+for(const [k,v] of Object.entries(pistas))for(const [n,text] of Object.entries(v)){
+ assert(sheets[k].rows.some(row=>row[0]===+n));assert(vozes[text].length);
+}
+for(const [k,v]of Object.entries(sheets))for(const [n,,key] of v.rows)assert.equal(externos[k][n],key);
+assert(!sheets.cd.rows.some(([n])=>[96,111,112,117,129,137,139].includes(n)));
+assert.equal(Object.values(sheets).filter(s=>s.board!=='FGV').flatMap(s=>s.rows).length,544);
+assert.equal(exams.cd.book,'175_CDPLF_001_01');
+assert.equal(afterAnswer(null,true,t,1,'guess').due,t+DAY);
+const unsure=afterAnswer(null,true,t,4,'doubt');
+assert.equal(unsure.due,t+DAY*2);
+assert.equal(afterAnswer(unsure,true,unsure.due,1,'sure').due,t+DAY*7);
+assert.equal(afterAnswer(null,true,t,93,'auto',3).due,t+DAY*2);
+assert.equal(afterAnswer(null,true,t,93,'sure',3).due,t+DAY);
+const er=afterAnswer(null,false,t);
+assert.equal(afterAnswer(er,true,t+10,1,'sure').due,er.due);
+assert.equal(afterAnswer(er,true,er.due,1,'guess').due,er.due+DAY);
+for(const tr of Object.values(tracks)){
+ const qs=forTrack(tr.id,b,chapters),board=boardFor(tr);
+ const m=planoDiario(qs,{},tr,exams,t);
+ assert.deepEqual(m,planoDiario(qs,{},tr,exams,t));
+ assert.equal(new Set(m.ids).size,10);
+ assert(m.ids.filter(id=>map.get(id).stage===1).length<=1);
+ const id=m.ids[0],r={[id]:er};
+ assert.equal(planoDiario(qs,r,tr,exams,er.due).ids[0],id);
+ assert(!planoDiario(qs,r,tr,exams,er.due-1).ids.includes(id));
+ assert.equal(diagnostico(qs,r)[0].miss,1);
+ const ids=simulado(qs,board,exams,{},20,t);
+ assert.equal(new Set(ids).size,board==='fcc'?5:20);
+ assert(ids.every(id=>qs.includes(map.get(id))));
+ const mc=['fgv','fcc'].includes(board);
+ for(const k of ids){
+  const q=map.get(k);
+  assert.equal(q.choices.length,mc?5:2);
+  if(mc)assert.equal(exams[q.exam.tag].board,tr.board);
+ }
+ const z=resultado({ids,board,picks:{[ids[0]]:map.get(ids[0]).key,[ids[1]]:(map.get(ids[1]).key+1)%2}},map);
+ assert.equal(z.score,board==='ceb'?0:1);assert.equal(z.blank.length,ids.length-2);
+ const has=id=>qs.some(q=>q.id===id);
+ if(tr.id==='pr'){assert(!has(270));assert(has(322));assert(!has(201));assert(has(203));}
+ if(tr.id==='am'){assert(has(208));assert(!has(210));assert(!qs.some(q=>q.article==='199'));}
+ if(tr.id==='cl'||tr.id==='insp'){assert(has(210));assert(!has(208));assert(qs.some(q=>q.article==='199'));assert(!has(154));}
+ if(tr.id==='jud')assert(has(345)&&has(337));
+ if(tr.id==='pc')assert(has(347));
+ if(tr.id==='pm')assert(has(370)&&has(393)&&!has(394));
+}
+console.log('Auditoria por ID, fontes externas, revisão inteligente, missão e simulados dos 12 cargos verificados.');

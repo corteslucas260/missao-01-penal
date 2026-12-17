@@ -1,14 +1,17 @@
+import {pistas} from './provas.mjs?v=7';
+import {estudo} from './estudo.mjs?v=7';
+import {roteiro} from './carreiras.mjs?v=7';
 import {expand} from './treinos.mjs?v=5';
-import {afterAnswer,migrateReviews,schedule,stageLabel} from './revisao.mjs?v=5';
-import sheets from './cadernos.mjs?v=5';
+import {afterAnswer,migrateReviews,schedule,stageLabel} from './revisao.mjs?v=7';
+import sheets from './cadernos.mjs?v=7';
 const fmt=n=>n.toLocaleString('pt-BR');
 const difficulty=['','Fácil','Média','Difícil'];
 import lessons from './resumos.mjs?v=5';
-import penal, {exams, sources, chapters} from './curso.mjs?v=5';
-import {tracks,groups,editais,category,forTrack} from './carreiras.mjs?v=5';
+import penal, {exams, sources, chapters} from './curso.mjs?v=7';
+import {tracks,groups,editais,category,forTrack} from './carreiras.mjs?v=7';
 import { icon as I } from './icons.mjs?v=2';
-import { makePlayer, makePreview, readerName, useCadu } from './voice.mjs?v=6';
-import { profileEditor } from './tratamento.mjs?v=6';
+import { makePlayer, makePreview, readerName, useCadu } from './voice.mjs?v=7';
+import { profileEditor } from './tratamento.mjs?v=7';
 import { resolveProfile, greeting } from './perfil.mjs';
 
 // Os cadernos são módulos de dados independentes. O progresso é separado por matéria.
@@ -107,6 +110,8 @@ const numPage=20;
 const pageOf=()=>Math.floor(index()/numPage);
 let page=pageOf(),selected,focusBefore;
 const drafts={};
+const professor=estudo({get:()=>({state,questions,track:activeTrack()}),byId,chapters,exams,show,preview,player,save,esc,modal,accountName,render,go,reference:(q)=>reference(q),enterMode,result:showResult,clearDraft:id=>delete drafts[id]});
+$('#audio').addEventListener('click',()=>preview.stop(),true);
 const stats=(set=ids(),a=answers())=>{
  const done=set.filter(id=>a[id]!==undefined),hits=done.filter(id=>correct(id,a)).length;
  return {count:done.length,correct:hits,wrong:done.length-hits,left:set.length-done.length,pct:Math.round(100*done.length/set.length),rate:done.length?Math.round(100*hits/done.length):0};
@@ -131,7 +136,7 @@ const reference=q=>{
 function official(q){
  if(!q.exam)return '';
  const e=exams[q.exam.tag];
- return outside(e.pdf+'#page='+q.exam.page,'Prova original · Q. '+q.exam.number)+(marked(q.id)?outside(q.exam.tag==='cl'&&q.exam.number>60?e.gabarito.replace('#page=11','#page=12'):e.gabarito,q.exam.tag==='cd'?'Gabarito preliminar · 03':q.exam.tag==='cl'?'Justificativa da FCC':'Gabarito definitivo'):'');
+ return outside(e.pdf+'#page='+q.exam.page,'Prova original · Q. '+q.exam.number)+(marked(q.id)?outside(q.exam.tag==='cl'&&q.exam.number>60?e.gabarito.replace('#page=11','#page=12'):e.gabarito,q.exam.tag==='cl'?'Justificativa da FCC':'Gabarito definitivo'):'');
 }
 function origin(q){
  if(q.generated)return `<span class="origin">Autoral · ${esc(q.kind)} <span class="lv lv${q.level}">${difficulty[q.level]}</span></span>`;
@@ -164,6 +169,7 @@ function setMeta(){
     <button data-act="careers" class="careerBtn" aria-label="Escolher concurso. Atual, ${track.name}">${I('Target',18)}<span>${track.name}</span>${I('ChevronDown',15)}</button>
     <button data-act="plan" class="planBtn">${I('ListChecks',18)}Plano de estudo</button>
    </div>
+   ${professor.header()}
    ${state.mode?`<div class="mode"><strong>${esc(getMode())} · ${index()+1} de ${ids().length}</strong><button data-act="exit">Sair do filtro ${I('X',16)}</button></div>`:''}
    <div class="subjectRow">
     <button class="subject" data-act="topics">${I('Scale',17)}${subjectLabel(current())}</button>
@@ -196,10 +202,12 @@ function setOptions(){
    ${q.choices.length===2?'':`<span class="letter">${abc[i]}</span>`}<span>${esc(choice)}</span>
    ${ok||bad?`<span class="verdict" role="img" aria-label="${ok?'Correta':'Incorreta'}">${I(ok?'Check':'X',22)}</span>`:'<span class="radio"></span>'}</button>`;
  }).join('')}</div>`;
+ if(!graded)$('#answers').insertAdjacentHTML('beforeend',professor.confidence(q));
  const right=picks===q.key;
  $('#correction').innerHTML=graded?`<section class="feedback ${right?'right':'wrong'}">
    <h2>${I(right?'CircleCheck':'CircleX',23)}${right?esc(greeting(state.prefs,accountName).phrase)+' Resposta correta.':'Atenção, recruta! '+(q.choices.length===2?'O item está '+q.choices[q.key].toLowerCase():'A correta é a letra '+abc[q.key])+'.'}</h2>
    <p>${esc(q.why)}</p>
+   ${professor.detail(q,picks)}
    ${scheduleNote(q.id)}
    <button class="hearComment" data-act="hear">${I('Volume2',18)}Ouvir correção</button>
    <div class="refs">${reference(q)}${official(q)}${q.concept?'<button class="reviewLink" data-act="similar">Outra do mesmo tema</button>':''}<button class="reviewLink" data-act="lesson" data-index="${chapters.indexOf(q.topic)}">Resumo do assunto</button></div>
@@ -216,6 +224,7 @@ function setOptions(){
   <button class="btn primary" data-act="${graded?(completed?'result':'forward'):'confirm'}" ${disabled(!graded&&selected===undefined)}>${graded?'':I('CircleCheck',20)}${btn}</button>`;
 }
 function render(read=false){
+ preview.stop();
  document.documentElement.classList.toggle('large',state.prefs.large);
  if(watchId!==state.id)newTime();else runTime();
  selected=drafts[state.id];setMeta();setTask();setHighlight();
@@ -279,7 +288,7 @@ function choose(i){
 function confirmChoice(){
  if(marked(state.id)||selected===undefined)return;
  const id=state.id;
- pauseTime();state.reviews[id]=afterAnswer(state.reviews[id],selected===current().key,Date.now(),elapsed());
+ pauseTime();professor.record(current(),selected,elapsed(),Date.now());
  answers()[id]=selected;state.answers[id]=selected;delete drafts[id];setTask();setHighlight();
  save();player.load(current(),selected,true);setMeta();setOptions();setSide();
  requestAnimationFrame(()=>{
@@ -369,9 +378,12 @@ function showPlan(){
  const count=set=>set.filter(id=>state.answers[id]!==undefined).length;
  show('Plano de estudo',`<div class="planHead"><div><b>${t.name}</b><p>${t.role}</p><small>${t.board}${t.year?' · Edital '+t.year:''}</small></div><button data-act="careers">Trocar</button></div>
  <p class="guide">${t.about}</p>
+ ${roteiro[t.id]?`<details class="alignment"><summary>Conferência do edital · ${t.year}</summary><small>${esc(roteiro[t.id][0])}</small><p><b>Prioridades</b> · ${esc(roteiro[t.id][1])}</p><p><b>Estudo complementar</b> · ${esc(roteiro[t.id][2])}</p><p>As questões seguem um recorte por tema do edital indicado. Os conteúdos auxiliares e as provas antigas servem para treino. Confira as retificações antes de uma nova prova.</p></details>`:''}
+ <a class="reportLink" href="./auditoria.html?plano=${t.id}" target="_blank" rel="noopener">Consultar auditoria das 2.639 questões ↗</a>
  <div class="refs">${t.link?outside(t.link,t.id==='pr'?'Retificação de Penal':'Consultar edital'):''}${t.id==='pr'?outside(editais.prOriginal,'Edital de abertura'):''}</div>
  ${t.salary?`<button class="compare" data-act="salaries">${I('ChartNoAxesColumn',17)}Remunerações do Legislativo</button>`:''}
  <div class="planActions">
+ <button class="plain btn wide" data-act="daily">Cabo L Silva · Missão diária</button><button class="plain btn wide" data-act="mocks">Simulado por banca</button>
  <button class="primary btn wide" data-act="builder" data-scope="all">${I('ListFilter',17)}Montar treino</button>
  <button class="plain btn wide" data-act="sheets">${I('BookMarked',17)}Provas originais e Qconcursos</button>
  ${agendaLink()}
@@ -551,7 +563,7 @@ function setHighlight(){
 }
 function scheduleNote(id){
  const r=state.reviews[id];if(!r)return '';
- const label=r.group==='done'?'Ciclo de 30 dias concluído':r.group==='normal'?'Revisão · '+stageLabel(r):r.step===0?'Erro · 24 h':'Confirmação · 48 h';
+ const label=r.reinforce?stageLabel(r):r.group==='done'?'Ciclo de 30 dias concluído':r.group==='normal'?'Revisão · '+stageLabel(r):r.step===0?'Erro · 24 h':'Confirmação · 48 h';
  return `<button class="dueLine" data-act="agenda">${I('Clock3',17)}<span>${label}</span><strong>${r.group==='done'?I('CircleCheck',17):dueText(r)}</strong></button>`;
 }
 function agendaLink(){const s=activeReviews();return `<button class="agendaLink" data-act="agenda">${I('Clock3',18)}<span>Revisões</span><b>${s.due.length?fmt(s.due.length)+' disponíveis':fmt(s.normal.length+s.error.length)+' agendadas'}</b></button>`;}
@@ -581,14 +593,15 @@ function showAgenda(){
  const list=(keys,ready,group,title,tip)=>`<section class="revCard ${group}">
    <div class="revTop"><h3>${I(group==='normal'?'Clock3':'RotateCcw',18)}${title}</h3><strong>${keys.length}</strong></div>
    <p>${tip}</p>
-   <div class="milestones">${(group==='normal'?['24 h','7 dias','15 dias','30 dias']:['24 h · refazer','48 h · confirmar']).map((label,i)=>`<span>${label}<b>${keys.filter(id=>state.reviews[id].step===i).length}</b></span>`).join('')}</div>
+   <div class="milestones">${(group==='normal'?['24–48 h','7 dias','15 dias','30 dias']:['24 h · refazer','48 h · confirmar']).map((label,i)=>`<span>${label}<b>${keys.filter(id=>state.reviews[id].step===i).length}</b></span>`).join('')}</div>
    ${ready.length?`<button class="btn primary wide" data-act="due" data-group="${group}">Revisar agora (${ready.length})</button>`:keys.length?`<p class="onDate">Próxima · ${dueText(state.reviews[keys[0]])}</p>`:''}
   </section>`;
  show('Revisões',`<div id="schedulePage">
  <div class="revHero"><div><b>${s.due.length}</b><strong>para revisar agora</strong></div>
  <p>${next?'Próxima liberação em '+dt(state.reviews[next].due):total?'As questões vencidas ficam disponíveis até você responder.':'O calendário começa quando você confirma uma resposta.'}</p></div>
- ${list(s.error,s.readyError,'error','Recuperação de erros','Errou? Volte em 24 h. Após acertar, confirme 48 h depois. Um novo erro reinicia essa sequência.')}
- ${list(s.normal,s.readyNormal,'normal','Acertos','Acertou de primeira? Siga os quatro marcos. Depois da recuperação de um erro, você entra na etapa de 7 dias.')}
+ ${list(s.error,s.readyError,'error','Recuperação de erros','Errou? Volte em 24 h. Ao acertar a revisão com segurança, confirme 48 h depois. Refazer antes da hora mantém a data. Nova falha reinicia o ciclo.')}
+ ${list(s.normal,s.readyNormal,'normal','Acertos','O ciclo padrão passa por 24 h, 7, 15 e 30 dias. Acerto no chute volta em 24 h. Dúvida ou questão difícil com 90 s ou mais, sem confiança indicada, pede reforço em 48 h. Uma revisão mais próxima é preservada.')}
+ <button class="btn plain wide" data-act="difficult">Reforçar dúvidas e chutes (${all.filter(id=>state.reviews[id]?.reinforce).length})</button>
  <button class="btn plain wide" data-act="errors">Caderno de erros do plano (${mistakes().length})</button>
  ${total?`<h3 class="groupName">Agenda por questão</h3><div id="reviewRows"></div><button data-act="moreDates" class="btn plain wide" id="moreDates">Ver mais</button>`:''}
  <p class="note">Plano ${activeTrack().name} e registros de provas externas. Ciclos concluídos aqui · ${s.done.length}. Se uma revisão atrasar, o intervalo seguinte começa na resposta. A agenda aparece ao abrir o site, sem notificações externas. O progresso fica neste navegador.</p>
@@ -685,7 +698,7 @@ function showSheets(filter=lastBoard){
  const countC=allSheets.filter(([,v])=>v.board!=='FGV').reduce((n,[,v])=>n+v.rows.length,0);
  show('Provas originais',`<div class="revHero sheetCover">
  <div><b>${fmt(sheetTotal)}</b><strong>itens em ${allSheets.length} cadernos</strong></div>
- <p>${countC} do CESPE/Cebraspe e ${sheetTotal-countC} da FGV. Leia no PDF da banca e marque aqui. A correção usa o gabarito definitivo da época, sem itens anulados.</p></div>
+ <p>${countC} do CESPE/Cebraspe e ${sheetTotal-countC} da FGV. Leia no PDF da banca e marque aqui. A correção usa o gabarito definitivo da época, sem itens anulados. O enunciado é consultado na fonte externa.</p></div>
  <button class="agendaLink" data-act="qc">${I('BookMarked',18)}<span>Abrir Qconcursos</span><b>5 bancas</b></button>
  <button class="btn plain wide" data-act="exams">Treino comentado · inclui adaptações</button>
  <div class="sheetTabs">${[['all','Todas'],['cespe','CESPE / Cebraspe'],['fgv','FGV']].map(([v,txt])=>`<button data-act="byBoard" data-board="${v}" aria-pressed="${v===filter}">${txt}</button>`).join('')}</div>
@@ -705,6 +718,7 @@ function showPaper(tag,idx,retry=false){
  const row=x.rows.find(r=>r[0]===idx)??x.rows.find(([n])=>!state.outside[sheetID(tag,n)])??x.rows[0];
  const at=x.rows.indexOf(row),[number,page,key]=row,id=sheetID(tag,number);
  const last=state.outside[id],done=!!last&&!retry;
+ const apoio=pistas[tag]?.[number],related=bank.find(q=>q.exam?.tag===tag&&q.exam.number===number);
  const selected=done?last.pick:null;
  const ok=selected===key;
  const pdf=x.pdf+'#page='+page;
@@ -719,7 +733,9 @@ function showPaper(tag,idx,retry=false){
  <p class="guide">Abra o caderno original na página indicada. Leia o comando comum aos itens e volte para marcar a resposta.</p>
  <a class="btn primary wide paperLink" href="${pdf}" target="_blank" rel="noopener noreferrer">${I('BookOpen',18)}Abrir prova · página ${page}</a>
  <div class="sheetChoices" id="paperAnswers">${[...x.abc].map(k=>`<button data-letter="${k}" aria-pressed="${selected===k}" class="${done?(k===key?'hit':k===selected?'miss':''):''}" ${disabled(done)}>${cell(k)}</button>`).join('')}</div>
- ${done?`<div class="paperGrade ${ok?'good':'bad'}"><strong>${ok?'Acertou!':'Você marcou '+cell(selected)+'.'} Gabarito · ${cell(key)}</strong><div class="refs">${outside(x.gabarito,'Gabarito definitivo')}</div>${scheduleNote(id)}</div>
+ ${done?`<div class="paperGrade ${ok?'good':'bad'}"><strong>${ok?'Acertou!':'Você marcou '+cell(selected)+'.'} Gabarito · ${cell(key)}</strong><div class="refs">${outside(x.gabarito,'Gabarito definitivo')}</div>${apoio?`<p class="guide"><b>Para revisar</b> · <span class="pdfNote">${esc(apoio)}</span></p>${professor.pdfVoice()}`:''}
+ ${related?`<div class="refs">${outside('./auditoria.html?id='+related.id,'Ver adaptação comentada')}</div>`:''}
+ ${scheduleNote(id)}</div>
  <div class="sheetNav"><button class="btn plain" data-act="paperRetry" data-tag="${tag}" data-num="${number}">Refazer</button>${next?nav(next,'Próxima'):'<button data-act="agenda" class="btn primary">Revisões</button>'}</div>`:
  `<button class="btn primary wide" id="submitPaper" disabled>Confirmar resposta</button>
  <div class="sheetNav">${nav(prev,'Anterior')}${nav(next,'Pular')}</div>`}
@@ -789,6 +805,7 @@ function openQC(id,recorded=false){
  <details class="forget"><summary>Remover este link</summary><p>O link e o histórico de revisão dele serão removidos.</p><button class="btn plain wide danger" data-act="dropQC" data-id="${id}">Confirmar remoção</button></details>`);
 }
 const studyActions={
+ difficult:()=>{const set=all.filter(id=>state.reviews[id]?.reinforce).sort((a,b)=>state.reviews[a].due-state.reviews[b].due);if(set.length)enterMode('Reforço de dúvidas',set,true);else show('Dúvidas e chutes','<p class="guide">Aqui aparecem os acertos com dúvida, os chutes e as questões difíceis que pedem mais tempo.</p><button class="btn wide plain" data-act="agenda">Voltar à agenda</button>');},
  agenda:showAgenda,fullAgenda:()=>{selectCareer('all');showAgenda();},
  due:b=>dueStart(b.dataset.group),dueOne:b=>dueOne(b.dataset.id),builder:showBuilder,similar,
  sheets:()=>showSheets(),byBoard:b=>showSheets(b.dataset.board),
@@ -798,25 +815,25 @@ const studyActions={
 };
 
 const handlers={
-  ...studyActions,
+  ...studyActions,...professor.actions,
   careers:showCareers,switch:b=>selectCareer(b.dataset.career),plan:showPlan,salaries:showSalaries,practice,lesson:b=>lesson(Number(b.dataset.index)),
   level:b=>selectLevel(+b.dataset.level),errors:showErrors,exams:showExams,exam:b=>selectExam(b.dataset.tag),
   origin:showOrigin,sameExam:()=>selectExam(current().exam.tag),readers:showReaders,saveReaders,toggleOptions,
   oneRetry:b=>enterMode('Revisão de erros',[Number(b.dataset.id)],true),
-  questionAudio:()=>{player.load(current(),undefined,false);player.replay();},
+  questionAudio:()=>{preview.stop();player.load(current(),undefined,false);player.replay();},
   pick:b=>choose(+b.dataset.key), confirm:confirmChoice, back:()=>go(ids()[index()-1]), forward,
   topics:showTopics, filter:b=>{const n=Number(b.dataset.topic);if(!n)return exitMode();const t=topics[n-1], set=topicIds(t);enterMode(t,set,set.every(id=>state.answers[id]!==undefined));},
   mark:toggleSaved, map:()=>{page=pageOf();show('Mapa de questões',`<div class="mobileProgress">${progressPanel()}</div><div id="mobileMap">${mapPanel(true)}</div>`);},
   previousPage:()=>{page=Math.max(0,page-1);setSide();},nextPage:()=>{page=Math.min(Math.ceil(ids().length/numPage)-1,page+1);setSide();},
   jump:b=>go(Number(b.dataset.id),false),openItem:b=>exitMode(Number(b.dataset.id)),
-  profile:()=>profile.open(),hear:()=>{player.load(current(),answers()[state.id],false);player.replay();},performance:showStats,settings:showSettings,saveSettings,saved:showSaved,result:showResult,close:closeModal,
+  profile:()=>profile.open(),hear:()=>{preview.stop();player.load(current(),answers()[state.id],false);player.replay();},performance:showStats,settings:showSettings,saveSettings,saved:showSaved,result:showResult,close:closeModal,
   home:()=>{if(state.mode)exitMode();else window.scrollTo({top:0,behavior:'instant'});},
   exit:()=>exitMode(),resume:()=>exitMode(all.find(id=>state.answers[id]===undefined)??state.id),
   repeatSaved:()=>enterMode('Questões salvas',savedHere(),true),
   retry:()=>enterMode('Revisão de erros',mistakes(),true),
   retryMode:()=>enterMode('Revisão de erros',(finished()||ids()).filter(id=>grade(id)==='wrong'),true),
   redo:()=>enterMode('Novo treino',finished()||ids(),true),reset,doReset:()=>{
-    state={...defaults(),track:state.track,saved:state.saved,prefs:state.prefs};
+    professor.reset();state={...defaults(),track:state.track,saved:state.saved,prefs:state.prefs};
     Object.keys(drafts).forEach(k=>delete drafts[k]);go(all[0],false);notice('Progresso zerado.');
   }
 };

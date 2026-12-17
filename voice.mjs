@@ -1,3 +1,4 @@
+import fonemas from './dicas-cadu.mjs?v=7';
 import secondsByTrack from './audio/tempos.mjs?v=6';
 import segments from './audio/trechos.mjs?v=6';
 import { icon } from './icons.mjs?v=2';
@@ -72,7 +73,8 @@ export function buildQueue(q,choice,prefs,name) {
     if(prefs.calls!==false)list.unshift(intro(prefs,name,choice===q.key));
     return list;
   }
-  const list=[cut('q')];
+  const text='Julgue o item. '+q.prompt;
+  const list=[q.id===112?{ai:'cadu',text,phones:fonemas[text].map(v=>Array.from(atob(v),c=>c.charCodeAt(0))),length:text.length/13}:cut('q')];
   if(prefs.options)list.push({...cut('a'),marks:secondsByTrack.cadu[q.id+'m']});
   return list;
 }
@@ -334,6 +336,12 @@ export function makePreview(notify){
     const row=kind==='amostra'?clip('amostra'):intro(prefs,accountName,kind==='acerto');
     preview.set([row]);preview.play(0);
   }
+  function playRows(b,rows,rate=1){
+    const ending=btn===b&&preview.playing;
+    stop();
+    if(ending)return;
+    btn=b;preview.set(rows,rate);preview.play(0);
+  }
   window.addEventListener('pagehide',stop);
-  return {start,stop};
+  return {start,stop,playRows};
 }

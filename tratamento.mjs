@@ -1,6 +1,6 @@
 import { icon as I } from './icons.mjs?v=2';
 import { firstName, preference, greeting } from './perfil.mjs';
-import { makePreview } from './voice.mjs?v=6';
+import { makePreview } from './voice.mjs?v=7';
 
 export function profileEditor({accountName,preferences,show,close,commit}){
  const $=s=>document.querySelector(s);
